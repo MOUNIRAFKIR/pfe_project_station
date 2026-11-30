@@ -5,25 +5,7 @@ import bcrypt from "bcrypt";
 import { SignJWT, jwtVerify } from "jose";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
-
-
-let cachedSecret: Uint8Array | null = null;
-function getSecretKey() {
-    if (cachedSecret) return cachedSecret;
-
-    const secretString = process.env.JWT_SECRET;
-    if (!secretString) {
-        if (process.env.NODE_ENV === "production") {
-            throw new Error("JWT_SECRET is not set");
-        }
-        console.warn("JWT_SECRET is not set; using an insecure development secret.");
-        cachedSecret = new TextEncoder().encode("dev_only_insecure_secret_change_me");
-    } else {
-        cachedSecret = new TextEncoder().encode(secretString);
-    }
-
-    return cachedSecret;
-}
+import { getSecretKey } from "@/lib/jwt-secret";
 
 export async function signUp(formData: FormData) {
     const name = String(formData.get("name") ?? "").trim();

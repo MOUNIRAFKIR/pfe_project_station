@@ -8,7 +8,7 @@ import { User } from "lucide-react";
 import { X, ChevronRight } from "lucide-react";
 import Link from "next/link";
 import carIcon from "@/pictures/icons8-car-96.png";
-import {GetLocalisation} from "../actions/auth"
+import { GetLocalisation, logout } from "@/app/actions/auth";
 import ParkingMap from "../../components/ParkingMap";
 //import { Card } from "../../components/ui/map";
 
@@ -232,13 +232,21 @@ export default function HomePage() {
                             ))}
                         </div>
                     </div>
-                    <div style={{ marginTop: "auto", padding: "14px 18px 18px" }}>
+                    <div style={{ marginTop: "auto", padding: "14px 18px 18px", display: "flex", flexDirection: "row", alignItems: "center", gap: "8px" }}>
                         <Link
                             href="/profile"
-                            style={{ display: "flex", alignItems: "center", justifyContent: "center", padding: "12px 16px", borderRadius: "12px", background: "#0a84ff", color: "#ffffff", fontSize: "14px", fontWeight: 600, textDecoration: "none", boxShadow: "0 10px 24px -10px rgba(10, 132, 255, 0.8)" }}
+                            style={{ display: "flex", alignItems: "center", justifyContent: "center", flex: 1, padding: "12px 16px", borderRadius: "12px", background: "#0a84ff", color: "#ffffff", fontSize: "14px", fontWeight: 600, textDecoration: "none", boxShadow: "0 10px 24px -10px rgba(10, 132, 255, 0.8)" }}
                         >
                             Open full profile
                         </Link>
+                        <form action={logout} style={{ flexShrink: 0 }}>
+                            <button
+                                type="submit"
+                                style={{ display: "flex", alignItems: "center", justifyContent: "center", padding: "10px 12px", borderRadius: "12px", border: "1px solid rgba(255, 59, 48, 0.25)", background: "rgba(255, 59, 48, 0.08)", color: "#ff3b30", fontSize: "13px", fontWeight: 600, cursor: "pointer", transition: "background 150ms ease" }}
+                            >
+                                Log out
+                            </button>
+                        </form>
                     </div>
                 </div>
                 <div style={{
