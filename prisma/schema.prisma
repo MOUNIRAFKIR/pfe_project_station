@@ -7,6 +7,11 @@ datasource db {
   provider = "postgresql"
 }
 
+enum Role {
+  ADMIN
+  CONDUCTEUR
+}
+
 model User {
   id              String   @id @default(cuid())
   name            String
@@ -15,7 +20,7 @@ model User {
   bio             String?
   image           String?
   carRegistration String?  @unique
-  role            String   @default("USER") // USER wla ADMIN
+  role            Role     @default(CONDUCTEUR)
   createdAt       DateTime @default(now())
 
   reservations      Reservation[] @relation("UserReservations")

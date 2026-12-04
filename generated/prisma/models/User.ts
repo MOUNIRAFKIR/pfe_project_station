@@ -32,7 +32,7 @@ export type UserMinAggregateOutputType = {
   bio: string | null
   image: string | null
   carRegistration: string | null
-  role: string | null
+  role: $Enums.Role | null
   createdAt: Date | null
 }
 
@@ -44,7 +44,7 @@ export type UserMaxAggregateOutputType = {
   bio: string | null
   image: string | null
   carRegistration: string | null
-  role: string | null
+  role: $Enums.Role | null
   createdAt: Date | null
 }
 
@@ -179,7 +179,7 @@ export type UserGroupByOutputType = {
   bio: string | null
   image: string | null
   carRegistration: string | null
-  role: string
+  role: $Enums.Role
   createdAt: Date
   _count: UserCountAggregateOutputType | null
   _min: UserMinAggregateOutputType | null
@@ -212,7 +212,7 @@ export type UserWhereInput = {
   bio?: Prisma.StringNullableFilter<"User"> | string | null
   image?: Prisma.StringNullableFilter<"User"> | string | null
   carRegistration?: Prisma.StringNullableFilter<"User"> | string | null
-  role?: Prisma.StringFilter<"User"> | string
+  role?: Prisma.EnumRoleFilter<"User"> | $Enums.Role
   createdAt?: Prisma.DateTimeFilter<"User"> | Date | string
   reservations?: Prisma.ReservationListRelationFilter
   reservationsByCar?: Prisma.ReservationListRelationFilter
@@ -243,7 +243,7 @@ export type UserWhereUniqueInput = Prisma.AtLeast<{
   password?: Prisma.StringFilter<"User"> | string
   bio?: Prisma.StringNullableFilter<"User"> | string | null
   image?: Prisma.StringNullableFilter<"User"> | string | null
-  role?: Prisma.StringFilter<"User"> | string
+  role?: Prisma.EnumRoleFilter<"User"> | $Enums.Role
   createdAt?: Prisma.DateTimeFilter<"User"> | Date | string
   reservations?: Prisma.ReservationListRelationFilter
   reservationsByCar?: Prisma.ReservationListRelationFilter
@@ -275,7 +275,7 @@ export type UserScalarWhereWithAggregatesInput = {
   bio?: Prisma.StringNullableWithAggregatesFilter<"User"> | string | null
   image?: Prisma.StringNullableWithAggregatesFilter<"User"> | string | null
   carRegistration?: Prisma.StringNullableWithAggregatesFilter<"User"> | string | null
-  role?: Prisma.StringWithAggregatesFilter<"User"> | string
+  role?: Prisma.EnumRoleWithAggregatesFilter<"User"> | $Enums.Role
   createdAt?: Prisma.DateTimeWithAggregatesFilter<"User"> | Date | string
 }
 
@@ -287,7 +287,7 @@ export type UserCreateInput = {
   bio?: string | null
   image?: string | null
   carRegistration?: string | null
-  role?: string
+  role?: $Enums.Role
   createdAt?: Date | string
   reservations?: Prisma.ReservationCreateNestedManyWithoutUserInput
   reservationsByCar?: Prisma.ReservationCreateNestedManyWithoutCarRegistrationUserInput
@@ -301,7 +301,7 @@ export type UserUncheckedCreateInput = {
   bio?: string | null
   image?: string | null
   carRegistration?: string | null
-  role?: string
+  role?: $Enums.Role
   createdAt?: Date | string
   reservations?: Prisma.ReservationUncheckedCreateNestedManyWithoutUserInput
   reservationsByCar?: Prisma.ReservationUncheckedCreateNestedManyWithoutCarRegistrationUserInput
@@ -315,7 +315,7 @@ export type UserUpdateInput = {
   bio?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   image?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   carRegistration?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  role?: Prisma.StringFieldUpdateOperationsInput | string
+  role?: Prisma.EnumRoleFieldUpdateOperationsInput | $Enums.Role
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   reservations?: Prisma.ReservationUpdateManyWithoutUserNestedInput
   reservationsByCar?: Prisma.ReservationUpdateManyWithoutCarRegistrationUserNestedInput
@@ -329,7 +329,7 @@ export type UserUncheckedUpdateInput = {
   bio?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   image?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   carRegistration?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  role?: Prisma.StringFieldUpdateOperationsInput | string
+  role?: Prisma.EnumRoleFieldUpdateOperationsInput | $Enums.Role
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   reservations?: Prisma.ReservationUncheckedUpdateManyWithoutUserNestedInput
   reservationsByCar?: Prisma.ReservationUncheckedUpdateManyWithoutCarRegistrationUserNestedInput
@@ -343,7 +343,7 @@ export type UserCreateManyInput = {
   bio?: string | null
   image?: string | null
   carRegistration?: string | null
-  role?: string
+  role?: $Enums.Role
   createdAt?: Date | string
 }
 
@@ -355,7 +355,7 @@ export type UserUpdateManyMutationInput = {
   bio?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   image?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   carRegistration?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  role?: Prisma.StringFieldUpdateOperationsInput | string
+  role?: Prisma.EnumRoleFieldUpdateOperationsInput | $Enums.Role
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
 
@@ -367,7 +367,7 @@ export type UserUncheckedUpdateManyInput = {
   bio?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   image?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   carRegistration?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  role?: Prisma.StringFieldUpdateOperationsInput | string
+  role?: Prisma.EnumRoleFieldUpdateOperationsInput | $Enums.Role
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
 
@@ -425,6 +425,10 @@ export type NullableStringFieldUpdateOperationsInput = {
   set?: string | null
 }
 
+export type EnumRoleFieldUpdateOperationsInput = {
+  set?: $Enums.Role
+}
+
 export type DateTimeFieldUpdateOperationsInput = {
   set?: Date | string
 }
@@ -467,7 +471,7 @@ export type UserCreateWithoutReservationsInput = {
   bio?: string | null
   image?: string | null
   carRegistration?: string | null
-  role?: string
+  role?: $Enums.Role
   createdAt?: Date | string
   reservationsByCar?: Prisma.ReservationCreateNestedManyWithoutCarRegistrationUserInput
 }
@@ -480,7 +484,7 @@ export type UserUncheckedCreateWithoutReservationsInput = {
   bio?: string | null
   image?: string | null
   carRegistration?: string | null
-  role?: string
+  role?: $Enums.Role
   createdAt?: Date | string
   reservationsByCar?: Prisma.ReservationUncheckedCreateNestedManyWithoutCarRegistrationUserInput
 }
@@ -498,7 +502,7 @@ export type UserCreateWithoutReservationsByCarInput = {
   bio?: string | null
   image?: string | null
   carRegistration?: string | null
-  role?: string
+  role?: $Enums.Role
   createdAt?: Date | string
   reservations?: Prisma.ReservationCreateNestedManyWithoutUserInput
 }
@@ -511,7 +515,7 @@ export type UserUncheckedCreateWithoutReservationsByCarInput = {
   bio?: string | null
   image?: string | null
   carRegistration?: string | null
-  role?: string
+  role?: $Enums.Role
   createdAt?: Date | string
   reservations?: Prisma.ReservationUncheckedCreateNestedManyWithoutUserInput
 }
@@ -540,7 +544,7 @@ export type UserUpdateWithoutReservationsInput = {
   bio?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   image?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   carRegistration?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  role?: Prisma.StringFieldUpdateOperationsInput | string
+  role?: Prisma.EnumRoleFieldUpdateOperationsInput | $Enums.Role
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   reservationsByCar?: Prisma.ReservationUpdateManyWithoutCarRegistrationUserNestedInput
 }
@@ -553,7 +557,7 @@ export type UserUncheckedUpdateWithoutReservationsInput = {
   bio?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   image?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   carRegistration?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  role?: Prisma.StringFieldUpdateOperationsInput | string
+  role?: Prisma.EnumRoleFieldUpdateOperationsInput | $Enums.Role
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   reservationsByCar?: Prisma.ReservationUncheckedUpdateManyWithoutCarRegistrationUserNestedInput
 }
@@ -577,7 +581,7 @@ export type UserUpdateWithoutReservationsByCarInput = {
   bio?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   image?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   carRegistration?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  role?: Prisma.StringFieldUpdateOperationsInput | string
+  role?: Prisma.EnumRoleFieldUpdateOperationsInput | $Enums.Role
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   reservations?: Prisma.ReservationUpdateManyWithoutUserNestedInput
 }
@@ -590,7 +594,7 @@ export type UserUncheckedUpdateWithoutReservationsByCarInput = {
   bio?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   image?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   carRegistration?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  role?: Prisma.StringFieldUpdateOperationsInput | string
+  role?: Prisma.EnumRoleFieldUpdateOperationsInput | $Enums.Role
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   reservations?: Prisma.ReservationUncheckedUpdateManyWithoutUserNestedInput
 }
@@ -709,7 +713,7 @@ export type $UserPayload<ExtArgs extends runtime.Types.Extensions.InternalArgs =
     bio: string | null
     image: string | null
     carRegistration: string | null
-    role: string
+    role: $Enums.Role
     createdAt: Date
   }, ExtArgs["result"]["user"]>
   composites: {}
@@ -1143,7 +1147,7 @@ export interface UserFieldRefs {
   readonly bio: Prisma.FieldRef<"User", 'String'>
   readonly image: Prisma.FieldRef<"User", 'String'>
   readonly carRegistration: Prisma.FieldRef<"User", 'String'>
-  readonly role: Prisma.FieldRef<"User", 'String'>
+  readonly role: Prisma.FieldRef<"User", 'Role'>
   readonly createdAt: Prisma.FieldRef<"User", 'DateTime'>
 }
     
