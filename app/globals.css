@@ -151,3 +151,49 @@ body {
     @apply font-sans;
   }
 }
+@keyframes userPulse {
+  0% {
+    transform: scale(0.5);
+    opacity: 0.7;
+  }
+  100% {
+    transform: scale(1.4);
+    opacity: 0;
+  }
+}
+
+.parking-map text {
+  pointer-events: none;
+}
+.parking-map rect[data-spot] {
+  cursor: pointer;
+  transition: filter 150ms ease;
+}
+.parking-map rect[data-spot]:hover {
+  filter: brightness(0.94);
+}
+.parking-map rect.spot-selected {
+  stroke: #ff6600;
+  stroke-width: 3px;
+  filter: brightness(0.97);
+}
+
+@media print {
+  body * {
+    visibility: hidden !important;
+  }
+  .print-area,
+  .print-area * {
+    visibility: visible !important;
+  }
+  .print-area {
+    position: fixed !important;
+    inset: 0 !important;
+    max-width: 360px !important;
+    max-height: none !important;
+    margin: 0 auto !important;
+    overflow: visible !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
+  }
+}

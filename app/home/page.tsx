@@ -1,11 +1,12 @@
 'use client'
 import { useState, useEffect, useRef } from "react";
-import { Map, MapControls,MapMarker,MarkerContent,MarkerPopup, type MapRef} from "@/components/ui/map";
+import { Map, MapControls,MapMarker,MarkerContent,MarkerPopup,MarkerLabel, type MapRef} from "@/components/ui/map";
 import Image from "next/image";
 import { Navigation } from "lucide-react";
 import { MapPin } from "lucide-react";
 import { User } from "lucide-react";
-import { X, ChevronRight } from "lucide-react";
+import { X, ChevronRight, Printer } from "lucide-react";
+import { QRCodeSVG } from "qrcode.react";
 import Link from "next/link";
 import carIcon from "@/pictures/icons8-car-96.png";
 import { GetLocalisation, logout } from "@/app/actions/auth";
@@ -19,6 +20,8 @@ const styles = {
 };
 type StyleKey = keyof typeof styles;
 
+const USER_POSITION = { longitude: -7.978, latitude: 31.629 };
+
 type Parking = {
     id: string;
     name: string;
@@ -27,6 +30,19 @@ type Parking = {
     pricePerHour: number;
     latitude: number | null;
     longitude: number | null;
+};
+
+type ReservationTicket = {
+    id: string;
+    parkingName: string;
+    address: string;
+    spot: string;
+    plate: string;
+    start: string;
+    end: string;
+    issuedAt: string;
+    rate: number;
+    total: number;
 };
 
 export default function HomePage() {
@@ -38,9 +54,38 @@ export default function HomePage() {
     const [isProfileExpanded , setIsProfileExpanded] = useState(false);
     const [parkings, setParkings] = useState<Parking[]>([]);
     const [selectedParking,setSelectedParking] = useState<(typeof parkings)[number] | null>(null);
+    const [selectedSpot, setSelectedSpot] = useState<string | null>(null);
+    const [reservedSpots, setReservedSpots] = useState<string[]>([]);
+    const [carPlate, setCarPlate] = useState("");
+    const [startTime, setStartTime] = useState("");
+    const [endTime, setEndTime] = useState("");
+    const [ticket, setTicket] = useState<ReservationTicket | null>(null);
+
+    const handleReserve = () => {
+        if (!selectedSpot || !selectedParking) return;
+        const issued = new Date();
+        const startMs = startTime ? new Date(startTime).getTime() : NaN;
+        const endMs = endTime ? new Date(endTime).getTime() : NaN;
+        const hours = startMs && endMs && endMs > startMs ? (endMs - startMs) / 3600000 : 0;
+        const total = hours > 0 ? Math.round(hours * selectedParking.pricePerHour * 100) / 100 : selectedParking.pricePerHour;
+        setReservedSpots((prev) => (prev.includes(selectedSpot) ? prev : [...prev, selectedSpot]));
+        setTicket({
+            id: "PK-" + issued.getTime().toString(36).toUpperCase().slice(-6),
+            parkingName: selectedParking.name,
+            address: selectedParking.address,
+            spot: selectedSpot,
+            plate: carPlate.trim() || "—",
+            start: startTime,
+            end: endTime,
+            issuedAt: issued.toISOString(),
+            rate: selectedParking.pricePerHour,
+            total,
+        });
+    };
 
     const handleselectedParking = (parking: (typeof parkings)[number]) => {
         setSelectedParking(parking);
+        setSelectedSpot(null);
     }
     useEffect(() => {
         GetLocalisation()
@@ -52,27 +97,39 @@ export default function HomePage() {
         mapRef.current?.easeTo({ pitch: is3D ? 60 : 0, duration: 500 });
     }, [is3D]);
 
-    const parkingStatuses = {
-        // Top Rows
-        U1: "red",     // Occupied
-        U2: "green",   // Available
-        U4: "orange",  // Reserved
+    const TOTAL_SPOTS = 30;
+    const trackedSpots = TOTAL_SPOTS;
+    const availableSpots = Math.max(trackedSpots - reservedSpots.length, 0);
+    const occupancyPct = Math.round((availableSpots / trackedSpots) * 100);
+    const occupancyLegend: [string, string][] = [
+        ["#ffffff", "Free"],
+        ["#ffedd5", "Reserved"],
+    ];
 
-        // Middle Rows
-        C3: "yellow",  // Selected
-        C5: "red",     // Occupied
-        C12: "green",  // Available
-
-        // Left & Right Block
-        L1: "orange",  // Reserved
-        L4: "green",   // Available
-        R1: "red",     // Occupied
-        R2: "yellow",  // Selected
-
-        // Bottom Row
-        D3: "green",   // Available
-        D5: "red",     // Occupied
-    };
+    const formatDateTime = (value: string) =>
+        value
+            ? new Date(value).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" })
+            : "—";
+    const ticketHours =
+        ticket && ticket.start && ticket.end
+            ? (new Date(ticket.end).getTime() - new Date(ticket.start).getTime()) / 3600000
+            : 0;
+    const ticketQr = ticket
+        ? [
+              "PARKING RECEIPT",
+              "Ticket: " + ticket.id,
+              "Parking: " + ticket.parkingName,
+              "Address: " + ticket.address,
+              "Spot: " + ticket.spot,
+              "Car: " + ticket.plate,
+              "Start: " + (ticket.start || "—"),
+              "End: " + (ticket.end || "—"),
+              "Rate: " + ticket.rate + " DH/h",
+              "Total: " + ticket.total + " DH",
+              "Issued: " + new Date(ticket.issuedAt).toLocaleString(),
+              "Status: RESERVED",
+          ].join("\n")
+        : "";
 
     return (
         <div>
@@ -126,6 +183,29 @@ export default function HomePage() {
                             </MarkerPopup>
                         </MapMarker>
                     ) : null)}
+                    <MapMarker longitude={USER_POSITION.longitude} latitude={USER_POSITION.latitude}>
+                        <MarkerContent>
+                            <div style={{ position: "relative", display: "flex", alignItems: "center", justifyContent: "center" }}>
+                                <span style={{
+                                    position: "absolute",
+                                    width: "42px",
+                                    height: "42px",
+                                    borderRadius: "9999px",
+                                    background: "rgba(10, 132, 255, 0.22)",
+                                    animation: "userPulse 1.8s ease-out infinite",
+                                }} />
+                                <div style={{
+                                    width: "18px",
+                                    height: "18px",
+                                    borderRadius: "9999px",
+                                    background: "#0a84ff",
+                                    border: "3px solid #ffffff",
+                                    boxShadow: "0 4px 10px -2px rgba(10, 132, 255, 0.7)",
+                                }} />
+                            </div>
+                        </MarkerContent>
+                        <MarkerLabel position="top">You</MarkerLabel>
+                    </MapMarker>
                 </Map>
 
                 <div style={{position: "absolute", top: "1rem", left: "50%", transform: "translateX(-50%)", zIndex: 10, display: "flex", alignItems: "center", gap: "8px", width: "min(470px, calc(100% - 2rem))"}}>
@@ -251,9 +331,8 @@ export default function HomePage() {
                 </div>
                 <div style={{
                     position: "absolute",
-                    bottom: "1rem",
-                    left: "50%",
-                    transform: "translateX(-50%)",
+                    top: isExpanded ? "4.3rem" : "calc(50% - 65px)",
+                    left: "1rem",
                     zIndex: 10,
                     ...(!isExpanded && {
                         display: "flex",
@@ -261,11 +340,11 @@ export default function HomePage() {
                         justifyContent: "center",
                     }),
                     gap: "8px",
-                    width: isExpanded ? "min(800px, calc(100% - 2rem))" : "150px",
-                    height: isExpanded ? "min(600px, calc(100% - 2rem))" : "40px",
-                    transition: "width 0.35s cubic-bezier(0.34, 1.56, 0.64, 1), height 0.35s cubic-bezier(0.34, 1.56, 0.64, 1)",
-                    padding: "10px 14px",
-                    borderRadius: isExpanded ? "15px":"12px",
+                    width: isExpanded ? "min(600px, calc(100% - 2rem))" : "40px",
+                    height: isExpanded ? "min(680px, calc(100dvh - 2rem))" : "130px",
+                    transition: "top 0.35s cubic-bezier(0.34, 1.56, 0.64, 1), width 0.35s cubic-bezier(0.34, 1.56, 0.64, 1), height 0.35s cubic-bezier(0.34, 1.56, 0.64, 1), border-radius 0.35s ease",
+                    padding: isExpanded ? "0px" : "10px 14px",
+                    borderRadius: isExpanded ? "20px":"12px",
                     boxSizing: "border-box",
                     overflow: "hidden",
                     border: "1px solid rgba(255, 255, 255, 0.65)",
@@ -279,6 +358,7 @@ export default function HomePage() {
                         onClick={() => {
                                 setisExpanded(!isExpanded);
                                 setSelectedParking(null);
+                                setSelectedSpot(null);
                                 setIsProfileExpanded(false)
                             }
                         }
@@ -304,119 +384,127 @@ export default function HomePage() {
                     {isExpanded && (
                         <div style={{ display: "flex", height: "100%", minHeight: 0 }}>
                             {selectedParking ? (
-                                <div style={{ display: "flex", gap: "16px", width: "100%", height: "100%", minHeight: 0 }}>
-                                    <div style={{
-                                        display: "flex",
-                                        flexDirection: "column",
-                                        gap: "18px",
-                                        flexShrink: 0,
-                                        width: "300px",
-                                        padding: "20px",
-                                        boxSizing: "border-box",
-                                        borderRadius: "16px",
-                                        background: "linear-gradient(180deg, #ffffff 0%, #f7f8fa 100%)",
-                                        border: "1px solid rgba(0, 0, 0, 0.04)",
-                                        overflowY: "auto",
-                                    }}>
-                                        <span style={{
-                                            display: "inline-flex",
-                                            alignItems: "center",
-                                            gap: "6px",
-                                            alignSelf: "flex-start",
-                                            padding: "4px 10px",
-                                            borderRadius: "9999px",
-                                            background: "rgba(34, 197, 94, 0.12)",
-                                            color: "#15803d",
-                                            fontSize: "11px",
-                                            fontWeight: 700,
-                                            letterSpacing: "0.04em",
-                                            textTransform: "uppercase",
-                                        }}>
-                                            <span style={{ width: "6px", height: "6px", borderRadius: "9999px", background: "#22c55e" }} />
-                                            Open now
-                                        </span>
-
-                                        <div>
-                                            <h3 style={{ margin: 0, fontSize: "24px", lineHeight: 1.2, fontWeight: 700, letterSpacing: "-0.02em", color: "#1c1c1e" }}>
+                                <div className="flex h-full w-full flex-col overflow-hidden bg-white">
+                                    <div className="flex flex-col gap-3 border-b border-black/5 bg-[linear-gradient(135deg,rgba(255,138,61,0.12)_0%,rgba(255,255,255,0)_60%)] px-6 pb-5 pr-14 pt-5">
+                                        <div className="flex items-center gap-2">
+                                            <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-50 px-2.5 py-1 text-[11px] font-bold uppercase tracking-wide text-emerald-700">
+                                                <span className="size-1.5 animate-pulse rounded-full bg-emerald-500" />
+                                                Open now
+                                            </span>
+                                            <span className="rounded-full bg-orange-50 px-2.5 py-1 text-xs font-bold text-orange-600">
+                                                {selectedParking.pricePerHour} DH/h
+                                            </span>
+                                        </div>
+                                        <div className="min-w-0">
+                                            <h3 className="truncate text-2xl font-bold tracking-tight text-neutral-900">
                                                 {selectedParking.name}
                                             </h3>
-                                            <p style={{ display: "flex", alignItems: "center", gap: "6px", margin: "8px 0 0", color: "var(--color-muted-foreground)", fontSize: "14px" }}>
-                                                <MapPin style={{ width: "14px", height: "14px", flexShrink: 0 }} />
+                                            <p className="mt-1 flex items-center gap-1.5 truncate text-sm text-neutral-500">
+                                                <MapPin className="size-4 shrink-0" />
                                                 {selectedParking.address}
                                             </p>
                                         </div>
-
-                                        <div style={{ display: "flex", gap: "10px" }}>
-                                            <div style={{ flex: 1, padding: "12px", borderRadius: "12px", background: "#ffffff", border: "1px solid #ececf1" }}>
-                                                <p style={{ margin: 0, fontSize: "11px", fontWeight: 600, letterSpacing: "0.04em", textTransform: "uppercase", color: "#8e8e93" }}>Capacity</p>
-                                                <p style={{ margin: "4px 0 0", fontSize: "20px", fontWeight: 700, color: "#1c1c1e" }}>
-                                                    {selectedParking.totalSpots}
-                                                    <span style={{ marginLeft: "4px", fontSize: "12px", fontWeight: 500, color: "#8e8e93" }}>places</span>
-                                                </p>
-                                            </div>
-                                            <div style={{ flex: 1, padding: "12px", borderRadius: "12px", background: "#ffffff", border: "1px solid #ececf1" }}>
-                                                <p style={{ margin: 0, fontSize: "11px", fontWeight: 600, letterSpacing: "0.04em", textTransform: "uppercase", color: "#8e8e93" }}>Price</p>
-                                                <p style={{ margin: "4px 0 0", fontSize: "20px", fontWeight: 700, color: "#1c1c1e" }}>
-                                                    {selectedParking.pricePerHour}
-                                                    <span style={{ marginLeft: "4px", fontSize: "12px", fontWeight: 500, color: "#8e8e93" }}>DH/h</span>
-                                                </p>
-                                            </div>
-                                        </div>
-
-                                        <a href={`https://www.google.com/maps/dir/?api=1&destination=${selectedParking.latitude},${selectedParking.longitude}`}
-                                           target="_blank" rel="noopener noreferrer"
-                                           style={{
-                                               marginTop: "auto",
-                                               display: "flex",
-                                               alignItems: "center",
-                                               justifyContent: "center",
-                                               gap: "8px",
-                                               padding: "12px 16px",
-                                               borderRadius: "12px",
-                                               background: "#0a84ff",
-                                               color: "#ffffff",
-                                               fontSize: "14px",
-                                               fontWeight: 600,
-                                               textDecoration: "none",
-                                               boxShadow: "0 10px 24px -10px rgba(10, 132, 255, 0.8)",
-                                           }}>
-                                            <Navigation style={{ width: "16px", height: "16px" }} />
-                                            Get directions
-                                        </a>
                                     </div>
 
-                                    <div style={{
-                                        display: "flex",
-                                        flexDirection: "column",
-                                        gap: "12px",
-                                        flex: 1,
-                                        minWidth: 0,
-                                        minHeight: 0,
-                                        padding: "16px",
-                                        boxSizing: "border-box",
-                                        borderRadius: "16px",
-                                        background: "#f2f4f7",
-                                        border: "1px solid rgba(0, 0, 0, 0.04)",
-                                    }}>
-                                        <div style={{ paddingRight: "36px" }}>
-                                            <p style={{ margin: 0, fontSize: "11px", fontWeight: 700, letterSpacing: "0.04em", textTransform: "uppercase", color: "#8e8e93" }}>Live occupancy</p>
-                                            <div style={{ display: "flex", flexWrap: "wrap", gap: "12px", marginTop: "8px" }}>
-                                                {[
-                                                    ["#22c55e", "Available"],
-                                                    ["#ff6600", "Reserved"],
-                                                    ["#ef4444", "Occupied"],
-                                                    ["#eab308", "Selected"],
-                                                ].map(([color, label]) => (
-                                                    <span key={label} style={{ display: "inline-flex", alignItems: "center", gap: "6px", fontSize: "12px", color: "#6b7280" }}>
-                                                        <span style={{ width: "8px", height: "8px", borderRadius: "9999px", background: color }} />
-                                                        {label}
-                                                    </span>
-                                                ))}
+                                    <div className="flex min-h-0 flex-1 flex-col gap-4 p-5">
+                                        <div className="flex min-h-0 flex-1 gap-4">
+                                            <div className="flex w-[190px] shrink-0 flex-col gap-3">
+                                                <div className="rounded-2xl border border-black/5 bg-neutral-50 p-4">
+                                                    <div className="flex items-center justify-between gap-2">
+                                                        <div>
+                                                            <p className="text-[10px] font-bold uppercase tracking-wider text-neutral-400">Available now</p>
+                                                            <p className="mt-1 text-3xl font-bold leading-none text-emerald-600">
+                                                                {availableSpots}
+                                                                <span className="ml-1 text-sm font-semibold text-neutral-400">/ {trackedSpots}</span>
+                                                            </p>
+                                                            <p className="mt-1 text-[11px] font-medium text-neutral-500">spots free right now</p>
+                                                        </div>
+                                                        <div className="relative size-16 shrink-0">
+                                                            <svg viewBox="0 0 64 64" className="size-16 -rotate-90">
+                                                                <circle cx="32" cy="32" r="27" fill="none" stroke="#e5e7eb" strokeWidth="6" />
+                                                                <circle
+                                                                    cx="32" cy="32" r="27" fill="none" stroke="#22c55e" strokeWidth="6" strokeLinecap="round"
+                                                                    strokeDasharray={2 * Math.PI * 27}
+                                                                    strokeDashoffset={2 * Math.PI * 27 * (1 - occupancyPct / 100)}
+                                                                    className="transition-[stroke-dashoffset] duration-700 ease-out"
+                                                                />
+                                                            </svg>
+                                                            <span className="absolute inset-0 flex items-center justify-center text-sm font-bold text-neutral-800">
+                                                                {occupancyPct}%
+                                                            </span>
+                                                        </div>
+                                                    </div>
+                                                    <div className="mt-3 flex flex-wrap gap-x-3 gap-y-1.5">
+                                                        {occupancyLegend.map(([color, label]) => (
+                                                            <span key={label} className="inline-flex items-center gap-1.5 text-[11px] font-medium text-neutral-500">
+                                                                <span className="size-2 rounded-full ring-1 ring-black/10" style={{ background: color }} />
+                                                                {label}
+                                                            </span>
+                                                        ))}
+                                                    </div>
+                                                </div>
+
+                                                <div className="grid grid-cols-2 gap-2">
+                                                    <div className="rounded-xl border border-black/5 bg-white p-3">
+                                                        <p className="text-[10px] font-bold uppercase tracking-wider text-neutral-400">Capacity</p>
+                                                        <p className="mt-1 text-lg font-bold text-neutral-900">{selectedParking.totalSpots}</p>
+                                                    </div>
+                                                    <div className="rounded-xl border border-black/5 bg-white p-3">
+                                                        <p className="text-[10px] font-bold uppercase tracking-wider text-neutral-400">Price</p>
+                                                        <p className="mt-1 text-lg font-bold text-neutral-900">
+                                                            {selectedParking.pricePerHour}
+                                                            <span className="ml-0.5 text-[11px] font-medium text-neutral-400">DH/h</span>
+                                                        </p>
+                                                    </div>
+                                                </div>
+
+                                                <a
+                                                    href={"https://www.google.com/maps/dir/?api=1&destination=" + selectedParking.latitude + "," + selectedParking.longitude}
+                                                    target="_blank"
+                                                    rel="noopener noreferrer"
+                                                    className="mt-auto inline-flex items-center justify-center gap-2 rounded-xl border border-neutral-200 bg-white px-3 py-2.5 text-sm font-semibold text-neutral-800 shadow-sm transition hover:-translate-y-0.5 hover:border-neutral-300 hover:shadow-md"
+                                                >
+                                                    <Navigation className="size-4" />
+                                                    Get directions
+                                                </a>
+                                            </div>
+
+                                            <div className="relative min-h-0 flex-1 overflow-hidden rounded-2xl border border-black/5 bg-[radial-gradient(circle_at_50%_40%,#f8fafc_0%,#eef1f5_100%)]">
+                                                <div className="absolute inset-0 flex items-center justify-center p-3">
+                                                    <ParkingMap reservedSpots={reservedSpots} selectedSpot={selectedSpot} onSpotClick={setSelectedSpot} />
+                                                </div>
+                                                <span className="absolute left-3 top-3 rounded-full bg-white/80 px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider text-neutral-500 shadow-sm backdrop-blur">
+                                                    Lot overview
+                                                </span>
                                             </div>
                                         </div>
+                                    </div>
 
-                                        <div style={{ display: "flex", flex: 1, minHeight: 0, alignItems: "center", justifyContent: "center", overflow: "hidden" }}>
-                                            <ParkingMap spotStatuses={parkingStatuses} />
+                                    <div className="border-t border-black/5 bg-neutral-50/70 px-5 py-4">
+                                        <div className="mb-3 flex items-center justify-between">
+                                            <p className="text-sm font-bold text-neutral-900">Reserve a spot</p>
+                                            <span className="text-[11px] font-medium text-neutral-400">Tap a spot on the map or type its ID</span>
+                                        </div>
+                                        <div className="flex items-end gap-2.5">
+                                            <label className="flex w-[68px] shrink-0 flex-col gap-1 text-[10px] font-bold uppercase tracking-wider text-neutral-400">
+                                                Spot
+                                                <input value={selectedSpot ?? ""} onChange={(e) => setSelectedSpot(e.target.value.toUpperCase())} type="text" placeholder="C12" className="h-9 w-full rounded-lg border border-neutral-200 bg-white px-2.5 text-sm font-normal normal-case tracking-normal text-neutral-900 outline-none transition focus:border-orange-400 focus:ring-2 focus:ring-orange-500/25" />
+                                            </label>
+                                            <label className="flex min-w-0 flex-1 flex-col gap-1 text-[10px] font-bold uppercase tracking-wider text-neutral-400">
+                                                Car registration
+                                                <input value={carPlate} onChange={(e) => setCarPlate(e.target.value.toUpperCase())} type="text" placeholder="12345-A-1" className="h-9 w-full rounded-lg border border-neutral-200 bg-white px-2.5 text-sm font-normal normal-case tracking-normal text-neutral-900 outline-none transition focus:border-orange-400 focus:ring-2 focus:ring-orange-500/25" />
+                                            </label>
+                                            <label className="flex min-w-0 flex-1 flex-col gap-1 text-[10px] font-bold uppercase tracking-wider text-neutral-400">
+                                                Start
+                                                <input value={startTime} onChange={(e) => setStartTime(e.target.value)} type="datetime-local" className="h-9 w-full rounded-lg border border-neutral-200 bg-white px-2.5 text-sm font-normal normal-case tracking-normal text-neutral-900 outline-none transition focus:border-orange-400 focus:ring-2 focus:ring-orange-500/25" />
+                                            </label>
+                                            <label className="flex min-w-0 flex-1 flex-col gap-1 text-[10px] font-bold uppercase tracking-wider text-neutral-400">
+                                                End
+                                                <input value={endTime} onChange={(e) => setEndTime(e.target.value)} type="datetime-local" className="h-9 w-full rounded-lg border border-neutral-200 bg-white px-2.5 text-sm font-normal normal-case tracking-normal text-neutral-900 outline-none transition focus:border-orange-400 focus:ring-2 focus:ring-orange-500/25" />
+                                            </label>
+                                            <button type="button" onClick={handleReserve} disabled={!selectedSpot} className="h-9 shrink-0 rounded-lg bg-[linear-gradient(135deg,#fb923c_0%,#ea580c_100%)] px-4 text-sm font-semibold text-white shadow-lg shadow-orange-500/30 transition hover:-translate-y-0.5 hover:shadow-xl hover:shadow-orange-500/40 active:translate-y-0 disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:translate-y-0 disabled:hover:shadow-lg">
+                                                Reserve
+                                            </button>
                                         </div>
                                     </div>
                                 </div>
@@ -473,6 +561,96 @@ export default function HomePage() {
                     </select>
                 </div>
             </div>
+
+            {ticket && (
+                <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/50 p-4 backdrop-blur-sm print:static print:bg-transparent print:p-0 print:backdrop-blur-none">
+                    <div className="flex max-h-[92vh] w-full max-w-sm flex-col gap-3 print:max-h-none print:max-w-none">
+                        <div className="print-area overflow-y-auto rounded-2xl bg-white shadow-2xl print:overflow-visible print:rounded-none print:shadow-none">
+                            <div className="relative border-b border-dashed border-neutral-300 px-6 pb-5 pt-7 text-center">
+                                <div className="mx-auto mb-2 flex size-11 items-center justify-center rounded-xl bg-orange-100">
+                                    <Image src={carIcon} alt="Parking" width={22} height={22} />
+                                </div>
+                                <p className="text-[10px] font-bold uppercase tracking-[0.35em] text-neutral-400">Parking Receipt</p>
+                                <p className="mt-1 text-lg font-bold text-neutral-900">{ticket.parkingName}</p>
+                                <p className="mt-0.5 text-[11px] leading-relaxed text-neutral-500">{ticket.address}</p>
+                            </div>
+
+                            <div className="space-y-1 px-6 py-5 font-mono text-[12px] text-neutral-700">
+                                <div className="flex items-baseline justify-between gap-3">
+                                    <span className="text-neutral-400">Ticket</span>
+                                    <span className="font-semibold text-neutral-900">{ticket.id}</span>
+                                </div>
+                                <div className="flex items-baseline justify-between gap-3">
+                                    <span className="text-neutral-400">Issued</span>
+                                    <span className="text-right text-neutral-900">{formatDateTime(ticket.issuedAt)}</span>
+                                </div>
+
+                                <div className="my-3 border-t border-dashed border-neutral-300" />
+
+                                <div className="flex items-baseline justify-between gap-3">
+                                    <span className="text-neutral-400">Spot</span>
+                                    <span className="rounded-md bg-orange-100 px-2 py-0.5 font-sans text-sm font-bold text-orange-700">{ticket.spot}</span>
+                                </div>
+                                <div className="flex items-baseline justify-between gap-3">
+                                    <span className="text-neutral-400">Car</span>
+                                    <span className="font-semibold text-neutral-900">{ticket.plate}</span>
+                                </div>
+                                <div className="flex items-baseline justify-between gap-3">
+                                    <span className="text-neutral-400">Start</span>
+                                    <span className="text-right text-neutral-900">{formatDateTime(ticket.start)}</span>
+                                </div>
+                                <div className="flex items-baseline justify-between gap-3">
+                                    <span className="text-neutral-400">End</span>
+                                    <span className="text-right text-neutral-900">{formatDateTime(ticket.end)}</span>
+                                </div>
+                                <div className="flex items-baseline justify-between gap-3">
+                                    <span className="text-neutral-400">Duration</span>
+                                    <span className="text-neutral-900">{ticketHours > 0 ? ticketHours.toFixed(1) + " h" : "—"}</span>
+                                </div>
+
+                                <div className="my-3 border-t border-dashed border-neutral-300" />
+
+                                <div className="flex items-baseline justify-between gap-3">
+                                    <span className="text-neutral-400">Rate</span>
+                                    <span className="text-neutral-900">{ticket.rate} DH/h</span>
+                                </div>
+                                <div className="flex items-baseline justify-between gap-3 pt-1">
+                                    <span className="text-[11px] font-bold uppercase tracking-wider text-neutral-500">Total</span>
+                                    <span className="text-base font-bold text-neutral-900">{ticket.total} DH</span>
+                                </div>
+
+                                <div className="mt-4 flex flex-col items-center gap-1.5 rounded-xl border border-dashed border-neutral-300 bg-neutral-50 px-4 py-4">
+                                    <QRCodeSVG value={ticketQr} size={140} level="M" marginSize={2} bgColor="#ffffff" fgColor="#111111" />
+                                    <p className="font-sans text-[10px] font-semibold uppercase tracking-widest text-neutral-400">Scan to verify</p>
+                                </div>
+
+                                <div className="mt-4 text-center font-sans text-[10px] leading-relaxed text-neutral-400">
+                                    <p className="font-semibold uppercase tracking-widest text-neutral-500">Status: Reserved</p>
+                                    <p className="mt-1">Thank you for parking with us.</p>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div className="flex gap-2 print:hidden">
+                            <button
+                                type="button"
+                                onClick={() => window.print()}
+                                className="inline-flex h-11 flex-1 items-center justify-center gap-2 rounded-xl bg-neutral-900 text-sm font-semibold text-white transition hover:bg-neutral-800 active:scale-[0.99]"
+                            >
+                                <Printer className="size-4" />
+                                Print ticket
+                            </button>
+                            <button
+                                type="button"
+                                onClick={() => setTicket(null)}
+                                className="inline-flex h-11 items-center justify-center rounded-xl border border-white/40 bg-white/90 px-5 text-sm font-semibold text-neutral-800 transition hover:bg-white active:scale-[0.99]"
+                            >
+                                Close
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            )}
         </div>
     );
 }

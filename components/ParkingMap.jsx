@@ -1,27 +1,41 @@
 // components/ParkingMap.jsx
-import React from "react";
+import React, { useEffect, useRef } from "react";
 
-export default function ParkingMap({ spotStatuses = {} }) {
-    // Enforce the 4 exact color possibilities
-    const COLOR_MAP = {
-        red: "#FEE2E2",    // Occupied (Red)
-        green: "#DCFCE7",  // Available (Green)
-        orange: "#FFEDD5", // Reserved (Orange)
-        yellow: "#FEF9C3", // Selected/Temporary (Yellow)
+/**
+ * @param {Object} props
+ * @param {string[]} [props.reservedSpots]
+ * @param {string | null} [props.selectedSpot]
+ * @param {(id: string) => void} [props.onSpotClick]
+ */
+export default function ParkingMap({ reservedSpots = [], selectedSpot = null, onSpotClick }) {
+    const svgRef = useRef(null);
+    const reserved = new Set(reservedSpots);
+
+    // Empty spots stay white; reserved spots turn orange.
+    const getSpotColor = (id) => (reserved.has(id) ? "#FFEDD5" : "#ffffff");
+
+    const handleClick = (event) => {
+        const id = event.target?.getAttribute?.("data-spot");
+        if (id) onSpotClick?.(id);
     };
 
-    // Default to white (#ffffff) if no valid status is provided
-    const getSpotColor = (id) => {
-        const status = spotStatuses[id];
-        return COLOR_MAP[status] || "#ffffff";
-    };
+    useEffect(() => {
+        const svg = svgRef.current;
+        if (!svg) return;
+        svg.querySelectorAll("rect[data-spot]").forEach((rect) => {
+            rect.classList.toggle("spot-selected", rect.getAttribute("data-spot") === selectedSpot);
+        });
+    }, [selectedSpot]);
 
     return (
         <svg
+            ref={svgRef}
+            onClick={handleClick}
+            className="parking-map"
             width="100%"
             height="100%"
             viewBox="0 0 850 650"
-            style={{ width: "min(500px, calc(100% - 2rem))", height: "auto", display: "block" }}
+            style={{ width: "100%", height: "100%", display: "block" }}
         >
             <defs>
                 <marker id="arrow" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
@@ -40,11 +54,11 @@ export default function ParkingMap({ spotStatuses = {} }) {
             <g transform="translate(265, 75)">
                 <rect fill="none" stroke="#dcdfe4" strokeWidth="2" x="0" y="0" width="325" height="85" rx="12" style={{ filter: "drop-shadow(0px 2px 4px rgba(0,0,0,0.03))" }} />
                 {/* Individual Spot Backgrounds */}
-                <rect fill={getSpotColor("U1")} x="1.5" y="1.5" width="62" height="82" rx="10" />
-                <rect fill={getSpotColor("U2")} x="66" y="1.5" width="62" height="82" rx="4" />
-                <rect fill={getSpotColor("U3")} x="131" y="1.5" width="62" height="82" rx="4" />
-                <rect fill={getSpotColor("U4")} x="196" y="1.5" width="62" height="82" rx="4" />
-                <rect fill={getSpotColor("U5")} x="261" y="1.5" width="62.5" height="82" rx="10" />
+                <rect data-spot="U1" fill={getSpotColor("U1")} x="1.5" y="1.5" width="62" height="82" rx="10" />
+                <rect data-spot="U2" fill={getSpotColor("U2")} x="66" y="1.5" width="62" height="82" rx="4" />
+                <rect data-spot="U3" fill={getSpotColor("U3")} x="131" y="1.5" width="62" height="82" rx="4" />
+                <rect data-spot="U4" fill={getSpotColor("U4")} x="196" y="1.5" width="62" height="82" rx="4" />
+                <rect data-spot="U5" fill={getSpotColor("U5")} x="261" y="1.5" width="62.5" height="82" rx="10" />
                 {/* Grid dividing Lines */}
                 <line stroke="#e6ebf1" strokeWidth="1.5" x1="65" y1="0" x2="65" y2="85" />
                 <line stroke="#e6ebf1" strokeWidth="1.5" x1="130" y1="0" x2="130" y2="85" />
@@ -62,10 +76,10 @@ export default function ParkingMap({ spotStatuses = {} }) {
             <g transform="translate(60, 200)">
                 <rect fill="none" stroke="#dcdfe4" strokeWidth="2" x="0" y="0" width="85" height="230" rx="12" style={{ filter: "drop-shadow(0px 2px 4px rgba(0,0,0,0.03))" }} />
                 {/* Individual Spot Backgrounds */}
-                <rect fill={getSpotColor("L1")} x="1.5" y="1.5" width="82" height="54" rx="10" />
-                <rect fill={getSpotColor("L2")} x="1.5" y="59" width="82" height="55" rx="4" />
-                <rect fill={getSpotColor("L3")} x="1.5" y="116.5" width="82" height="55" rx="4" />
-                <rect fill={getSpotColor("L4")} x="1.5" y="174" width="82" height="54.5" rx="10" />
+                <rect data-spot="L1" fill={getSpotColor("L1")} x="1.5" y="1.5" width="82" height="54" rx="10" />
+                <rect data-spot="L2" fill={getSpotColor("L2")} x="1.5" y="59" width="82" height="55" rx="4" />
+                <rect data-spot="L3" fill={getSpotColor("L3")} x="1.5" y="116.5" width="82" height="55" rx="4" />
+                <rect data-spot="L4" fill={getSpotColor("L4")} x="1.5" y="174" width="82" height="54.5" rx="10" />
                 {/* Lines */}
                 <line stroke="#e6ebf1" strokeWidth="1.5" x1="0" y1="57.5" x2="85" y2="57.5" />
                 <line stroke="#e6ebf1" strokeWidth="1.5" x1="0" y1="115" x2="85" y2="115" />
@@ -81,19 +95,19 @@ export default function ParkingMap({ spotStatuses = {} }) {
             <g transform="translate(225, 235)">
                 <rect fill="none" stroke="#dcdfe4" strokeWidth="2" x="0" y="0" width="410" height="130" rx="12" style={{ filter: "drop-shadow(0px 2px 4px rgba(0,0,0,0.03))" }} />
                 {/* Row 1 Spot Backgrounds */}
-                <rect fill={getSpotColor("C1")} x="1.5" y="1.5" width="65.3" height="62" rx="10" />
-                <rect fill={getSpotColor("C2")} x="69.8" y="1.5" width="65.3" height="62" rx="4" />
-                <rect fill={getSpotColor("C3")} x="138.1" y="1.5" width="65.3" height="62" rx="4" />
-                <rect fill={getSpotColor("C4")} x="206.4" y="1.5" width="65.3" height="62" rx="4" />
-                <rect fill={getSpotColor("C5")} x="274.7" y="1.5" width="65.3" height="62" rx="4" />
-                <rect fill={getSpotColor("C6")} x="343" y="1.5" width="65.5" height="62" rx="10" />
+                <rect data-spot="C1" fill={getSpotColor("C1")} x="1.5" y="1.5" width="65.3" height="62" rx="10" />
+                <rect data-spot="C2" fill={getSpotColor("C2")} x="69.8" y="1.5" width="65.3" height="62" rx="4" />
+                <rect data-spot="C3" fill={getSpotColor("C3")} x="138.1" y="1.5" width="65.3" height="62" rx="4" />
+                <rect data-spot="C4" fill={getSpotColor("C4")} x="206.4" y="1.5" width="65.3" height="62" rx="4" />
+                <rect data-spot="C5" fill={getSpotColor("C5")} x="274.7" y="1.5" width="65.3" height="62" rx="4" />
+                <rect data-spot="C6" fill={getSpotColor("C6")} x="343" y="1.5" width="65.5" height="62" rx="10" />
                 {/* Row 2 Spot Backgrounds */}
-                <rect fill={getSpotColor("C12")} x="1.5" y="66.5" width="65.3" height="62" rx="10" />
-                <rect fill={getSpotColor("C11")} x="69.8" y="66.5" width="65.3" height="62" rx="4" />
-                <rect fill={getSpotColor("C10")} x="138.1" y="66.5" width="65.3" height="62" rx="4" />
-                <rect fill={getSpotColor("C9")} x="206.4" y="66.5" width="65.3" height="62" rx="4" />
-                <rect fill={getSpotColor("C8")} x="274.7" y="66.5" width="65.3" height="62" rx="4" />
-                <rect fill={getSpotColor("C7")} x="343" y="66.5" width="65.5" height="62" rx="10" />
+                <rect data-spot="C12" fill={getSpotColor("C12")} x="1.5" y="66.5" width="65.3" height="62" rx="10" />
+                <rect data-spot="C11" fill={getSpotColor("C11")} x="69.8" y="66.5" width="65.3" height="62" rx="4" />
+                <rect data-spot="C10" fill={getSpotColor("C10")} x="138.1" y="66.5" width="65.3" height="62" rx="4" />
+                <rect data-spot="C9" fill={getSpotColor("C9")} x="206.4" y="66.5" width="65.3" height="62" rx="4" />
+                <rect data-spot="C8" fill={getSpotColor("C8")} x="274.7" y="66.5" width="65.3" height="62" rx="4" />
+                <rect data-spot="C7" fill={getSpotColor("C7")} x="343" y="66.5" width="65.5" height="62" rx="10" />
                 {/* Dividing Lines */}
                 <line stroke="#e6ebf1" strokeWidth="1.5" x1="0" y1="65" x2="410" y2="65" />
                 <line stroke="#e6ebf1" strokeWidth="1.5" x1="68.3" y1="0" x2="68.3" y2="130" />
@@ -121,10 +135,10 @@ export default function ParkingMap({ spotStatuses = {} }) {
             <g transform="translate(710, 190)">
                 <rect fill="none" stroke="#dcdfe4" strokeWidth="2" x="0" y="0" width="85" height="230" rx="12" style={{ filter: "drop-shadow(0px 2px 4px rgba(0,0,0,0.03))" }} />
                 {/* Individual Spot Backgrounds */}
-                <rect fill={getSpotColor("R1")} x="1.5" y="1.5" width="82" height="54" rx="10" />
-                <rect fill={getSpotColor("R2")} x="1.5" y="59" width="82" height="55" rx="4" />
-                <rect fill={getSpotColor("R3")} x="1.5" y="116.5" width="82" height="55" rx="4" />
-                <rect fill={getSpotColor("R4")} x="1.5" y="174" width="82" height="54.5" rx="10" />
+                <rect data-spot="R1" fill={getSpotColor("R1")} x="1.5" y="1.5" width="82" height="54" rx="10" />
+                <rect data-spot="R2" fill={getSpotColor("R2")} x="1.5" y="59" width="82" height="55" rx="4" />
+                <rect data-spot="R3" fill={getSpotColor("R3")} x="1.5" y="116.5" width="82" height="55" rx="4" />
+                <rect data-spot="R4" fill={getSpotColor("R4")} x="1.5" y="174" width="82" height="54.5" rx="10" />
                 {/* Dividing Lines */}
                 <line stroke="#e6ebf1" strokeWidth="1.5" x1="0" y1="57.5" x2="85" y2="57.5" />
                 <line stroke="#e6ebf1" strokeWidth="1.5" x1="0" y1="115" x2="85" y2="115" />
@@ -140,11 +154,11 @@ export default function ParkingMap({ spotStatuses = {} }) {
             <g transform="translate(270, 450)">
                 <rect fill="none" stroke="#dcdfe4" strokeWidth="2" x="0" y="0" width="325" height="85" rx="12" style={{ filter: "drop-shadow(0px 2px 4px rgba(0,0,0,0.03))" }} />
                 {/* Individual Spot Backgrounds */}
-                <rect fill={getSpotColor("D1")} x="1.5" y="1.5" width="62" height="82" rx="10" />
-                <rect fill={getSpotColor("D2")} x="66" y="1.5" width="62" height="82" rx="4" />
-                <rect fill={getSpotColor("D3")} x="131" y="1.5" width="62" height="82" rx="4" />
-                <rect fill={getSpotColor("D4")} x="196" y="1.5" width="62" height="82" rx="4" />
-                <rect fill={getSpotColor("D5")} x="261" y="1.5" width="62.5" height="82" rx="10" />
+                <rect data-spot="D1" fill={getSpotColor("D1")} x="1.5" y="1.5" width="62" height="82" rx="10" />
+                <rect data-spot="D2" fill={getSpotColor("D2")} x="66" y="1.5" width="62" height="82" rx="4" />
+                <rect data-spot="D3" fill={getSpotColor("D3")} x="131" y="1.5" width="62" height="82" rx="4" />
+                <rect data-spot="D4" fill={getSpotColor("D4")} x="196" y="1.5" width="62" height="82" rx="4" />
+                <rect data-spot="D5" fill={getSpotColor("D5")} x="261" y="1.5" width="62.5" height="82" rx="10" />
                 {/* Dividing Lines */}
                 <line stroke="#e6ebf1" strokeWidth="1.5" x1="65" y1="0" x2="65" y2="85" />
                 <line stroke="#e6ebf1" strokeWidth="1.5" x1="130" y1="0" x2="130" y2="85" />
